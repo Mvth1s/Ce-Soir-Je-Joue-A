@@ -92,7 +92,7 @@ export function installSteamAuthMock(): void {
   nock(STEAM_HOST)
     .persist()
     .get(/^\/openid\/id\/(.+)$/)
-    .reply((uri) => {
+    .reply((uri: string) => {
       const claimedId = `${STEAM_HOST}${uri}`;
       return [200, signonDiscoveryXrds(claimedId), { "Content-Type": "application/xrds+xml" }];
     });

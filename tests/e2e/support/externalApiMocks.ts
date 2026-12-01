@@ -16,8 +16,8 @@ export function installExternalApiMocks(): void {
 
   nock("https://api.steampowered.com")
     .persist()
-    .get((uri) => uri.startsWith("/IPlayerService/GetOwnedGames"))
-    .reply(200, (uri) => {
+    .get((uri: string) => uri.startsWith("/IPlayerService/GetOwnedGames"))
+    .reply(200, (uri: string) => {
       const steamid = new URL(`https://api.steampowered.com${uri}`).searchParams.get("steamid");
       if (steamid?.endsWith(EMPTY_LIBRARY_SUFFIX)) {
         // Comme un vrai profil sans jeux/prive : la Steam Web API ne
@@ -66,8 +66,8 @@ export function installExternalApiMocks(): void {
 
   nock("https://www.steamgriddb.com")
     .persist()
-    .get((uri) => uri.startsWith("/api/v2/grids/steam/"))
-    .reply(200, (uri) => {
+    .get((uri: string) => uri.startsWith("/api/v2/grids/steam/"))
+    .reply(200, (uri: string) => {
       const appid = uri.split("/").pop()?.split("?")[0];
       return {
         success: true,
