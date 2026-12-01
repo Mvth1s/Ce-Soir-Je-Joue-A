@@ -58,6 +58,8 @@ for (const viewport of VIEWPORTS) {
     });
 
     test(`criteres : pas de scroll horizontal [${viewport.name}]`, async ({ page }) => {
+      // The auto-detected period and label are included in this visual snapshot.
+      await page.clock.install({ time: new Date("2026-01-15T11:55:00Z") });
       await loginAsSteamUser(page, defaultSteamId());
       await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
       await expectNoHorizontalScroll(page);
