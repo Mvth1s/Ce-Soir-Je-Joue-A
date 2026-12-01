@@ -62,6 +62,9 @@ for (const viewport of VIEWPORTS) {
       await page.clock.install({ time: new Date("2026-01-15T11:55:00Z") });
       await loginAsSteamUser(page, defaultSteamId());
       await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+      await expect(
+        page.getByText(/\d+ jeux dans votre bibliothèque\. Réduisons ça à trois\./),
+      ).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expect(page).toHaveScreenshot(`criteria-${viewport.name}.png`, { fullPage: true });
     });
