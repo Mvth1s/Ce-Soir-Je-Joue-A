@@ -1,5 +1,6 @@
 // Orchestration complete de la sequence de suggestion decrite dans
 // docs/02-architecture-logicielle.md (section "Sequence d'une requete de suggestion").
+import { completeWithFreeGames } from "./freeGames";
 import { getLibrary } from "./library";
 import { selectCandidates, matchWithMistral } from "./mistral";
 import { attachPosters } from "./steamgriddb";
@@ -26,7 +27,7 @@ export async function getSuggestions(userId: string, criteria: Criteria): Promis
     return attachPosters(freeSuggestions);
   }
 
-  const candidates = selectCandidates(games);
+  const candidates = selectCandidates(completeWithFreeGames(games));
   const suggestions = await matchWithMistral(candidates, criteria);
   return attachPosters(suggestions);
 }

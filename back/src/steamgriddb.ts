@@ -24,7 +24,7 @@ export async function fetchPosterUrl(appid: number): Promise<string | null> {
     // le podium n'affiche que 3 affiches, mais chacune doit rester legere.
     const response = await fetch(
       `${STEAMGRIDDB_GRIDS_URL}/${appid}?dimensions=600x900&types=static&limit=1`,
-      { headers: { Authorization: `Bearer ${apiKey}` } },
+      { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(3_000) },
     );
     if (!response.ok) {
       return null;
