@@ -48,7 +48,8 @@ export default async function handler(
     res.end();
   } catch (error) {
     console.error("steam_auth_callback_failed", error);
-    res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Erreur lors de la finalisation de la connexion Steam.");
+    // Page de connexion avec un message et un bouton pour reessayer, plutot qu'un texte brut.
+    res.writeHead(302, { Location: "/connexion?auth_error=1" });
+    res.end();
   }
 }

@@ -4,6 +4,7 @@ import { CriteriaSchema } from "../back/src/criteria";
 import { getSuggestions } from "../back/src/suggestFlow";
 import { MistralRateLimitError } from "../back/src/mistral";
 import { rejectMethod, sendJson } from "../back/src/http";
+import { isRateLimited } from "../back/src/rateLimit";
 
 // Le corps attendu (criteres) fait quelques centaines d'octets ; on plafonne large
 // pour absorber un payload malveillant avant meme la validation zod.
@@ -65,6 +66,11 @@ export default async function handler(
     const parsedCriteria = CriteriaSchema.safeParse(body);
     if (!parsedCriteria.success) {
       sendJson(res, 400, { error: "invalid_criteria" });
+      return;
+    }
+
+    if (isRateLimited(session.userId)) {
+      sendJson(res, 429, { error: "rate_limited" });
       return;
     }
 
