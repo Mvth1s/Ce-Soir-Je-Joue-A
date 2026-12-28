@@ -33,6 +33,6 @@ jobs:
         run: pnpm build
 
       - name: Lancer Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           configPath: "./lighthouserc.json"
