@@ -150,7 +150,7 @@ const showHoverHint = computed(() => props.size === "gold" && !isTouch.value);
             <div v-else class="podium-card__why">
               <span class="podium-card__why-label">jeu gratuit</span>
               <p class="podium-card__why-text">
-                Jeu gratuit suggéré : votre bibliothèque Steam était vide.
+                Jeu gratuit suggéré : votre bibliothèque Steam est vide ou privée.
               </p>
             </div>
             <span class="podium-card__back-hint"
@@ -199,6 +199,7 @@ const showHoverHint = computed(() => props.size === "gold" && !isTouch.value);
   transform-style: preserve-3d;
 }
 .podium-card:hover .podium-card__inner,
+.podium-card:focus-visible .podium-card__inner,
 .podium-card.is-flipped .podium-card__inner {
   transform: rotateY(180deg);
 }

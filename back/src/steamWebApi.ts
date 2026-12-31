@@ -29,7 +29,7 @@ export async function getOwnedGames(steamId64: string): Promise<Game[]> {
   url.searchParams.set("include_played_free_games", "true");
   url.searchParams.set("format", "json");
 
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!response.ok) {
     throw new Error(`Steam Web API a repondu avec le statut ${response.status}.`);
   }

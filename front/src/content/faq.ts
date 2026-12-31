@@ -11,7 +11,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Comment l'IA choisit-elle mes 3 jeux ?",
     answer:
-      "Une IA (Mistral AI, modèle mistral-small-latest) reçoit une sélection de vos jeux Steam les plus joués ou les plus récents (40 maximum, pour rester rapide) ainsi que votre humeur, votre fatigue, le temps disponible et le moment de la journée. Elle renvoie 3 jeux classés, avec pour chacun un pourcentage de correspondance et une explication. Le détail technique (prompt exact envoyé) est documenté dans le code source, lien en pied de page.",
+      "Une IA (Mistral AI, modèle ministral-8b-latest) reçoit une sélection de vos jeux Steam les plus joués ou les plus récents (40 maximum, pour rester rapide) ainsi que votre humeur, votre fatigue, le temps disponible et le moment de la journée. Elle renvoie 3 jeux classés, avec pour chacun un pourcentage de correspondance et une explication. Le détail technique (prompt exact envoyé) est documenté dans le code source, lien en pied de page.",
   },
   {
     question: "Est-ce que le site voit mon mot de passe Steam ?",

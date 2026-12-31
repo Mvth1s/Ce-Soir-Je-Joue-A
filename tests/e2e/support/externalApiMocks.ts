@@ -16,9 +16,9 @@ export function installExternalApiMocks(): void {
 
   nock("https://api.steampowered.com")
     .persist()
-    .get((uri) => uri.startsWith("/IPlayerService/GetOwnedGames"))
-    .reply(200, (uri) => {
-      const steamid = new URL(`https://api.steampowered.com${uri}`).searchParams.get("steamid");
+    .get((uri: string) => uri.startsWith("/IPlayerService/GetOwnedGames"))
+    .reply(200, (request: Request) => {
+      const steamid = new URL(request.url).searchParams.get("steamid");
       if (steamid?.endsWith(EMPTY_LIBRARY_SUFFIX)) {
         // Comme un vrai profil sans jeux/prive : la Steam Web API ne
         // renvoie pas de champ `games` du tout (voir back/src/steamWebApi.ts).
@@ -66,9 +66,9 @@ export function installExternalApiMocks(): void {
 
   nock("https://www.steamgriddb.com")
     .persist()
-    .get((uri) => uri.startsWith("/api/v2/grids/steam/"))
-    .reply(200, (uri) => {
-      const appid = uri.split("/").pop()?.split("?")[0];
+    .get((uri: string) => uri.startsWith("/api/v2/grids/steam/"))
+    .reply(200, (request: Request) => {
+      const appid = new URL(request.url).pathname.split("/").pop();
       return {
         success: true,
         data: [{ url: `http://localhost:3000/e2e-assets/poster.png?appid=${appid}` }],

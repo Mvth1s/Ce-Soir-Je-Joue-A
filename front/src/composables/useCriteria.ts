@@ -55,6 +55,7 @@ const state = reactive({
   fatigue: "fatigue" as FatigueId,
   time: "60" as TimeId,
   moment: momentFromHour(now.getHours()) as MomentId,
+  submitted: false,
   momentAutoLabel:
     String(now.getHours()).padStart(2, "0") +
     ":" +

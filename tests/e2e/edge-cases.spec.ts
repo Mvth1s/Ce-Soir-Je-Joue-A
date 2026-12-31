@@ -16,7 +16,7 @@ test("une bibliotheque Steam vide bascule sur des jeux gratuits", async ({ page 
 
   await expect(page.getByText("Votre podium du soir")).toBeVisible({ timeout: 10_000 });
   await expect(
-    page.getByText("Votre bibliothèque Steam est vide : voici une sélection de jeux gratuits"),
+    page.getByText("Votre bibliothèque Steam est vide ou privée : voici une sélection de jeux gratuits"),
   ).toBeVisible();
 
   const goldCard = page.locator('[data-size="gold"]');

@@ -1,7 +1,7 @@
 import { getOwnedGames } from "./steamWebApi";
 import { getCachedLibrary, setCachedLibrary } from "./db/queries/libraryCache";
 import { findPlatformIdByUserId } from "./db/queries/platformLinks";
-import { pickFreeGames } from "./freeGames";
+import { completeWithFreeGames } from "./freeGames";
 import type { Game } from "./types";
 
 // Duree du cache bibliotheque Steam. Point encore ouvert dans docs/01-cahier-des-charges.md ;
@@ -22,7 +22,7 @@ export async function getLibrary(userId: string): Promise<LibraryResult> {
   if (games.length > 0) {
     return { games, usingFreeGames: false };
   }
-  return { games: freeGamesAsLibrary(), usingFreeGames: true };
+  return { games: completeWithFreeGames([]), usingFreeGames: true };
 }
 
 async function fetchAndCacheLibrary(userId: string): Promise<Game[]> {
@@ -31,15 +31,10 @@ async function fetchAndCacheLibrary(userId: string): Promise<Game[]> {
     throw new Error("Aucun SteamID64 lie a cet utilisateur.");
   }
   const games = await getOwnedGames(steamId64);
-  await setCachedLibrary(userId, games);
+  // Vide peut vouloir dire profil prive : ne pas le retenir, sinon rendre son profil
+  // public resterait sans effet pendant 4 h.
+  if (games.length > 0) {
+    await setCachedLibrary(userId, games);
+  }
   return games;
-}
-
-function freeGamesAsLibrary(): Game[] {
-  return pickFreeGames(3).map((game) => ({
-    appid: game.appid,
-    name: game.name,
-    playtimeForeverMinutes: 0,
-    lastPlayedAt: null,
-  }));
 }

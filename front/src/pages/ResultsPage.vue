@@ -10,9 +10,27 @@ const router = useRouter();
 const { state, summary } = useCriteria();
 
 const phase = ref<Phase>("loading");
-// Vrai quand l'API signale un service de suggestion sature (quota Mistral
-// depasse, 503 `service_busy`) : message dedie plutot que l'erreur generique.
-const serviceBusy = ref(false);
+// Statut HTTP de l'echec : 429 (trop de demandes de ce compte) et 503 (quota Mistral
+// depasse) ont un message dedie plutot que l'erreur generique.
+const errorStatus = ref(0);
+const errorText = computed(() => {
+  if (errorStatus.value === 429) {
+    return {
+      title: "Vous avez demandé trop de podiums d'affilée.",
+      detail: "Attendez une minute, puis réessayez.",
+    };
+  }
+  if (errorStatus.value === 503) {
+    return {
+      title: "Le service de suggestions est saturé.",
+      detail: "Trop de demandes en même temps : réessayez dans quelques minutes.",
+    };
+  }
+  return {
+    title: "Impossible de calculer vos suggestions pour le moment.",
+    detail: "Réessayez dans un instant. Si le problème persiste, vérifiez votre connexion Steam.",
+  };
+});
 const suggestions = ref<PodiumSuggestion[]>([]);
 
 const summaryLower = computed(() => summary.value.toLowerCase());
@@ -52,7 +70,7 @@ function preloadImages(urls: string[], timeoutMs = 2500): Promise<void[]> {
 
 async function fetchSuggestions() {
   phase.value = "loading";
-  serviceBusy.value = false;
+  errorStatus.value = 0;
   try {
     const res = await fetch("/api/suggest", {
       method: "POST",
@@ -69,7 +87,7 @@ async function fetchSuggestions() {
       return;
     }
     if (!res.ok) {
-      serviceBusy.value = res.status === 503;
+      errorStatus.value = res.status;
       phase.value = "error";
       return;
     }
@@ -95,7 +113,11 @@ function editCriteria() {
   router.push("/criteres");
 }
 
-onMounted(fetchSuggestions);
+onMounted(() => {
+  // Page rechargee : les criteres sont revenus aux valeurs par defaut, jamais choisies.
+  if (state.submitted) fetchSuggestions();
+  else router.replace("/criteres");
+});
 </script>
 
 <template>
@@ -177,18 +199,10 @@ onMounted(fetchSuggestions);
         color: var(--tx);
       "
     >
-      {{
-        serviceBusy
-          ? "Le service de suggestions est saturé."
-          : "Impossible de calculer vos suggestions pour le moment."
-      }}
+      {{ errorText.title }}
     </h2>
     <p style="margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--tx2)">
-      {{
-        serviceBusy
-          ? "Trop de demandes en même temps : réessayez dans quelques minutes."
-          : "Réessayez dans un instant. Si le problème persiste, vérifiez votre connexion Steam."
-      }}
+      {{ errorText.detail }}
     </p>
     <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
       <button
@@ -270,7 +284,7 @@ onMounted(fetchSuggestions);
         text-align: center;
       "
     >
-      Votre bibliothèque Steam est vide : voici une sélection de jeux gratuits sur Steam pour ce soir.
+      Votre bibliothèque Steam est vide ou privée : voici une sélection de jeux gratuits sur Steam pour ce soir.
     </p>
     <div v-else style="margin-bottom: 24px"></div>
 

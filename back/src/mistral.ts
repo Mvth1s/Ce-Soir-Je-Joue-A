@@ -157,6 +157,7 @@ async function requestMistralSuggestions(prompt: string): Promise<MistralSuggest
 
   const response = await fetch(MISTRAL_API_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(20_000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",

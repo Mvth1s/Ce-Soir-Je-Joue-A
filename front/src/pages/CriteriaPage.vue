@@ -83,7 +83,7 @@ const subtitle = computed(() => {
   if (library.loading) return "Chargement de votre bibliothèque…";
   if (library.error) return "Impossible de charger votre bibliothèque pour le moment.";
   if (library.usingFreeGames) {
-    return "Votre bibliothèque Steam est vide : on vous propose des jeux gratuits pour ce soir.";
+    return "Votre bibliothèque Steam est vide ou privée : on vous propose des jeux gratuits pour ce soir. Si elle est privée, rendez publics les détails de jeu dans Steam, puis rechargez la page.";
   }
   if (library.count !== null) {
     return `${library.count.toLocaleString("fr-FR")} jeux dans votre bibliothèque. Réduisons ça à trois.`;
@@ -118,6 +118,7 @@ function goHome() {
 }
 
 function goResults() {
+  state.submitted = true;
   router.push("/resultats");
 }
 
@@ -169,6 +170,7 @@ onMounted(loadLibrary);
           v-for="m in moodItems"
           :key="m.id"
           type="button"
+          :aria-pressed="m.active"
           :style="{
             display: 'flex',
             alignItems: 'center',
@@ -202,6 +204,7 @@ onMounted(loadLibrary);
             v-for="f in fatigueItems"
             :key="f.id"
             type="button"
+            :aria-pressed="f.active"
             :style="{
               display: 'flex',
               flexDirection: 'column',
@@ -233,6 +236,7 @@ onMounted(loadLibrary);
             v-for="t in timeItems"
             :key="t.id"
             type="button"
+            :aria-pressed="t.active"
             :style="{
               display: 'flex',
               justifyContent: 'center',
@@ -279,6 +283,7 @@ onMounted(loadLibrary);
           v-for="mo in momentItems"
           :key="mo.id"
           type="button"
+          :aria-pressed="mo.active"
           :style="{
             display: 'flex',
             justifyContent: 'center',
@@ -333,6 +338,7 @@ onMounted(loadLibrary);
         <button
           type="button"
           class="criteria-submit-btn"
+          :disabled="!state.moods.length"
           style="
             display: flex;
             align-items: center;
@@ -349,7 +355,8 @@ onMounted(loadLibrary);
           "
           @click="goResults"
         >
-          Trouver mes 3 jeux<span style="font: 400 13px Silkscreen, monospace">▶</span>
+          {{ state.moods.length ? "Trouver mes 3 jeux" : "Choisissez une humeur"
+          }}<span style="font: 400 13px Silkscreen, monospace">▶</span>
         </button>
       </div>
     </div>
@@ -361,7 +368,11 @@ onMounted(loadLibrary);
   border-color: var(--acc);
   color: var(--acc);
 }
-.criteria-submit-btn:hover {
+.criteria-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+}
+.criteria-submit-btn:not(:disabled):hover {
   transform: translateY(-2px);
 }
 </style>

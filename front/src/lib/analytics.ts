@@ -58,6 +58,14 @@ export function unloadGoogleAnalytics(): void {
   // Ne pas remplacer window.dataLayer : gtag.js garde une reference vers le
   // tableau d'origine et n'ecouterait plus un nouveau tableau, ce qui
   // casserait la mesure apres un nouveau consentement sans rechargement.
+
+  // Google pose `_ga*` sur le domaine le plus large possible : essayer chaque parent.
+  const labels = window.location.hostname.split(".");
+  for (const cookie of document.cookie.split("; ").filter((c) => c.startsWith("_ga"))) {
+    for (let i = 0; i < labels.length; i++) {
+      document.cookie = `${cookie.split("=")[0]}=; max-age=0; path=/; domain=${labels.slice(i).join(".")}`;
+    }
+  }
 }
 
 export function isGoogleAnalyticsLoaded(): boolean {

@@ -181,6 +181,9 @@ jobs:
       - name: Verifier les types (front + back + tests)
         run: pnpm typecheck
 
+      - name: Tests unitaires
+        run: pnpm test:unit
+
       - name: Verifier la presence des mentions legales
         run: pnpm exec tsx scripts/check-legal-pages.ts
 

@@ -160,7 +160,7 @@
       </div>
       <span style="max-width: 52ch; font-size: 12.5px; line-height: 1.5; color: var(--tx3); text-align: center"
         >Le classement est fait par une IA (Mistral AI, modèle
-        <code style="font-family: Silkscreen, monospace; font-size: 11px">mistral-small-latest</code>) à
+        <code style="font-family: Silkscreen, monospace; font-size: 11px">ministral-8b-latest</code>) à
         partir de votre bibliothèque et de vos critères, jamais l'inverse.</span
       >
     </section>
