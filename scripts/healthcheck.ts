@@ -5,9 +5,10 @@
 // et etre lance manuellement : `tsx scripts/healthcheck.ts`.
 //
 // Chaque verification est independante (une panne n'empeche jamais les
-// autres de s'executer) et bornee par un timeout. Seule la base Neon a un
-// timeout plus long et quelques nouvelles tentatives : son reveil a froid
-// (scale-to-zero) peut depasser le delai des API HTTP sans etre une panne.
+// autres de s'executer) et bornee par un timeout, avec quelques nouvelles
+// tentatives sur erreur transitoire. Seule la base Neon a un timeout plus
+// long : son reveil a froid (scale-to-zero) peut depasser le delai des API
+// HTTP sans etre une panne.
 import { getDb, NeonDbError } from "../back/src/db/client";
 
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -17,6 +18,8 @@ const DATABASE_TIMEOUT_MS = readPositiveIntEnv("DATABASE_TIMEOUT_MS", 15_000);
 // Pire cas avec les valeurs par defaut : 3 tentatives x 15s + 1s + 2s
 // d'attente = 48s, acceptable pour un job planifie.
 const DATABASE_RETRIES = readPositiveIntEnv("DATABASE_RETRIES", 2);
+// Idem pour les API HTTP. Pire cas : 3 tentatives x 5s + 1s + 2s = 18s.
+const HTTP_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 1_000;
 
 // Profil Steam public utilise dans la documentation officielle de la Steam
@@ -46,6 +49,12 @@ interface CheckOptions {
 }
 
 class HealthCheckTimeoutError extends Error {}
+
+class HttpStatusError extends Error {
+  constructor(readonly status: number) {
+    super(`statut HTTP ${status}`);
+  }
+}
 
 function isTimeout(error: unknown): boolean {
   return error instanceof HealthCheckTimeoutError || (error instanceof Error && error.name === "AbortError");
@@ -141,6 +150,22 @@ function isTransientDatabaseError(error: unknown): boolean {
   return code.startsWith("08") || ["53300", "57P01", "57P03"].includes(code);
 }
 
+// Panne reseau (`fetch` rejette avec une TypeError), HTTP 429 ou 5xx. Une cle
+// refusee (401/403) ou une variable absente echoue immediatement.
+function isTransientHttpError(error: unknown): boolean {
+  if (error instanceof HttpStatusError) {
+    return error.status === 429 || error.status >= 500;
+  }
+  return error instanceof TypeError;
+}
+
+// SteamGridDB a deja repondu un 403 isole avec une cle valide (2026-11-28,
+// OK le lendemain sans changement) : retente aussi. Un vrai refus persiste
+// et fait toujours echouer le health-check.
+function isTransientSteamGridDbError(error: unknown): boolean {
+  return isTransientHttpError(error) || (error instanceof HttpStatusError && error.status === 403);
+}
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -157,7 +182,7 @@ async function checkSteamWebApi(signal: AbortSignal): Promise<string> {
 
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error(`statut HTTP ${response.status}`);
+    throw new HttpStatusError(response.status);
   }
   const data = (await response.json()) as { response?: { players?: unknown[] } };
   if (!data.response?.players?.length) {
@@ -172,7 +197,7 @@ async function checkSteamOpenId(signal: AbortSignal): Promise<string> {
   // l'endpoint est joignable. Seule une erreur reseau ou un statut serveur
   // (5xx) doit faire echouer cette verification.
   if (response.status >= 500) {
-    throw new Error(`statut HTTP ${response.status}`);
+    throw new HttpStatusError(response.status);
   }
   return `endpoint joignable (statut ${response.status})`;
 }
@@ -184,7 +209,7 @@ async function checkMistral(signal: AbortSignal): Promise<string> {
     headers: { Authorization: `Bearer ${apiKey}` },
   });
   if (!response.ok) {
-    throw new Error(`statut HTTP ${response.status}`);
+    throw new HttpStatusError(response.status);
   }
   const data = (await response.json()) as { data?: unknown[] };
   if (!data.data?.length) {
@@ -200,7 +225,7 @@ async function checkSteamGridDb(signal: AbortSignal): Promise<string> {
     { signal, headers: { Authorization: `Bearer ${apiKey}` } },
   );
   if (!response.ok) {
-    throw new Error(`statut HTTP ${response.status}`);
+    throw new HttpStatusError(response.status);
   }
   const data = (await response.json()) as { success?: boolean };
   if (!data.success) {
@@ -230,11 +255,12 @@ function formatResult(result: CheckResult): string {
 }
 
 async function main(): Promise<void> {
+  const httpOptions: CheckOptions = { retries: HTTP_RETRIES, isTransient: isTransientHttpError };
   const results = await Promise.all([
-    runCheck("Steam Web API", checkSteamWebApi),
-    runCheck("Steam OpenID", checkSteamOpenId),
-    runCheck("Mistral API", checkMistral),
-    runCheck("SteamGridDB", checkSteamGridDb),
+    runCheck("Steam Web API", checkSteamWebApi, httpOptions),
+    runCheck("Steam OpenID", checkSteamOpenId, httpOptions),
+    runCheck("Mistral API", checkMistral, httpOptions),
+    runCheck("SteamGridDB", checkSteamGridDb, { ...httpOptions, isTransient: isTransientSteamGridDbError }),
     runCheck("Neon (Postgres)", checkNeonDatabase, {
       timeoutMs: DATABASE_TIMEOUT_MS,
       retries: DATABASE_RETRIES,
